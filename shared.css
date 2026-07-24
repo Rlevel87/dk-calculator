@@ -1,0 +1,232 @@
+/* Shared design system for the DraftKings Value Calculator hub and every
+   per-sport tool. Each sport page may override --accent to its own color;
+   everything else (neutrals, components) stays consistent across sports. */
+
+:root {
+  --bg: #0e1416;
+  --panel: #161f22;
+  --panel-alt: #10171a;
+  --rule: #26343a;
+  --ink: #e7eef0;
+  --ink-muted: #8fa3a9;
+  --ink-faint: #5c6e73;
+  --accent: #4fb0c6;
+  --pos: #4caf7d;
+  --pos-bg: rgba(76, 175, 125, 0.12);
+  --neg: #d9705f;
+  --neg-bg: rgba(217, 112, 95, 0.12);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+.num, input, select, .mono { font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; }
+
+/* ---------- Page background photo system ----------
+   Each page can set --page-bg-image (a url()) and --page-bg-fallback (a gradient) on
+   .page-bg. If the image 404s (not added yet), only the gradient layer renders -- no JS,
+   no broken-image icon, nothing to configure. A dark scrim sits between the photo and the
+   actual content so text stays legible regardless of what's showing underneath. */
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-image: var(--page-bg-image, none), var(--page-bg-fallback, linear-gradient(180deg, var(--bg), var(--bg)));
+  background-size: cover;
+  background-position: center;
+}
+.page-bg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(10,14,16,0.88) 0%, rgba(10,14,16,0.93) 100%);
+}
+.page-content { position: relative; z-index: 1; }
+::selection { background: var(--accent); color: #071013; }
+a { color: var(--accent); }
+
+header.page-header {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel-alt);
+}
+header.page-header .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+header.page-header h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+header.page-header p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+  max-width: 70ch;
+}
+header.page-header .back-link {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+header.page-header .back-link:hover { color: var(--accent); }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 24px 80px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.card h2 {
+  margin: 0 0 14px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn {
+  background: var(--panel-alt);
+  border: 1px solid var(--rule);
+  color: var(--accent);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: #071013; border-color: var(--accent); font-weight: 600; }
+
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+input[type="text"], input[type="number"], input[type="search"], select {
+  width: 100%;
+  background: var(--panel-alt);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+
+.status-line {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  min-height: 15px;
+}
+
+.progress-track {
+  height: 8px;
+  background: var(--panel-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.15s ease;
+  width: 0%;
+}
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table th {
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  user-select: none;
+}
+.data-table th:hover { color: var(--accent); }
+.data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table tbody tr:hover { background: var(--panel-alt); }
+
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--rule);
+}
+.pill.pos { color: var(--pos); border-color: var(--pos); }
+.pill.neg { color: var(--neg); border-color: var(--neg); }
+
+.howitworks {
+  margin-top: 22px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+.howitworks summary {
+  cursor: pointer;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+}
+.howitworks .steps { margin-top: 14px; font-size: 14px; color: var(--ink-muted); }
+.howitworks .steps p { margin: 0 0 10px; }
+.howitworks code {
+  background: var(--panel-alt);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 0.92em;
+}
+.disclaimer {
+  margin-top: 18px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  border-top: 1px dashed var(--rule);
+  padding-top: 14px;
+}
+
+.hidden { display: none !important; }
+
+@media (max-width: 480px) {
+  .wrap { padding: 16px 14px 60px; }
+  header.page-header { padding: 22px 16px 16px; }
+  .card { padding: 16px; }
+  input[type="text"], input[type="number"], select { font-size: 16px; }
+}

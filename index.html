@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DraftKings Value Calculator</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* Carousel: two stacked .page-bg layers cross-fade between three Houston venue shots.
+     Falls back to a Houston-teams gradient (Astros navy/Texans red/Rockets red) if the
+     image files haven't been added to /images yet -- see the layer setup in the script. */
+  .bg-layer { transition: opacity 2.5s ease; }
+  .bg-layer.dim { opacity: 0; }
+
+  .sport-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  @media (max-width: 900px) { .sport-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .sport-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 420px) { .sport-grid { grid-template-columns: 1fr; } }
+
+  .sport-tile {
+    position: relative;
+    display: block;
+    height: 150px;
+    border-radius: 12px;
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .sport-tile:hover { transform: translateY(-2px); border-color: var(--tile-color, var(--accent)); }
+  .tile-bg {
+    position: absolute; inset: 0;
+    background-image: var(--tile-image, none), var(--tile-fallback, linear-gradient(160deg, var(--panel), var(--panel-alt)));
+    background-size: cover;
+    background-position: center;
+  }
+  .tile-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,16,0.25) 0%, rgba(10,14,16,0.85) 100%); }
+  .tile-body { position: relative; z-index: 1; padding: 14px 16px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+  .sport-tile.disabled .tile-body { opacity: 0.7; }
+
+  .sport-icon { font-size: 26px; line-height: 1; margin-bottom: 8px; }
+  .sport-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+  .sport-status {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--tile-color, var(--accent));
+    font-weight: 600;
+  }
+  .sport-tile.disabled .sport-status { color: var(--ink-muted); }
+</style>
+</head>
+<body>
+
+<div class="page-bg bg-layer" id="bgLayerA"></div>
+<div class="page-bg bg-layer dim" id="bgLayerB"></div>
+<div class="page-bg-scrim"></div>
+
+<div class="page-content">
+<header class="page-header" style="background: transparent; border-bottom-color: rgba(255,255,255,0.08);">
+  <p class="eyebrow">Value calculators</p>
+  <h1>DraftKings Value Calculator</h1>
+  <p>Salary vs. recent performance vs. strength of competition, turned into a ranked value list. Pick a sport to get started.</p>
+</header>
+
+<div class="wrap">
+  <div class="sport-grid">
+    <a class="sport-tile active" href="mlb.html" style="--tile-color:#4fb0c6; --tile-fallback:linear-gradient(160deg,#002D62,#EB6E1F);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">⚾</div><div class="sport-name">Baseball</div><div class="sport-status">Ready</div></div>
+    </a>
+    <a class="sport-tile disabled" href="football.html" style="--tile-color:#A71930; --tile-fallback:linear-gradient(160deg,#03202F,#A71930);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">🏈</div><div class="sport-name">Football</div><div class="sport-status">Coming soon</div></div>
+    </a>
+    <a class="sport-tile disabled" href="basketball.html" style="--tile-color:#CE1141; --tile-fallback:linear-gradient(160deg,#CE1141,#3a3a3a);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">🏀</div><div class="sport-name">Basketball</div><div class="sport-status">Coming soon</div></div>
+    </a>
+    <a class="sport-tile disabled" href="soccer.html" style="--tile-color:#2f8f5b; --tile-fallback:linear-gradient(160deg,#14532d,#1d4ed8);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">⚽</div><div class="sport-name">Soccer</div><div class="sport-status">Coming soon</div></div>
+    </a>
+    <a class="sport-tile disabled" href="hockey.html" style="--tile-color:#4bb08a; --tile-fallback:linear-gradient(160deg,#006847,#111111);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">🏒</div><div class="sport-name">Hockey</div><div class="sport-status">Coming soon</div></div>
+    </a>
+    <a class="sport-tile disabled" href="nascar.html" style="--tile-color:#f4c430; --tile-fallback:linear-gradient(160deg,#111111,#f4c430);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">🏎️</div><div class="sport-name">NASCAR</div><div class="sport-status">Coming soon</div></div>
+    </a>
+    <a class="sport-tile disabled" href="ufc.html" style="--tile-color:#c9a227; --tile-fallback:linear-gradient(160deg,#0a0a0a,#c9a227);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">🥊</div><div class="sport-name">UFC</div><div class="sport-status">Coming soon</div></div>
+    </a>
+    <a class="sport-tile disabled" href="collegefootball.html" style="--tile-color:#BF5700; --tile-fallback:linear-gradient(160deg,#BF5700,#4a2a00);">
+      <div class="tile-bg"></div><div class="tile-scrim"></div>
+      <div class="tile-body"><div class="sport-icon">🎓</div><div class="sport-name">College Football</div><div class="sport-status">Coming soon</div></div>
+    </a>
+  </div>
+</div>
+</div>
+
+<script>
+  // Rotating background: cross-fades between three Houston venue shots. Each layer carries
+  // both the real image and the gradient fallback, so missing files just show the gradient.
+  var HOME_BG_IMAGES = ['images/bg-home-nrg.jpg', 'images/bg-home-daikin.jpg', 'images/bg-home-toyota.jpg'];
+  var HOME_BG_FALLBACK = 'linear-gradient(160deg, #002D62, #A71930 55%, #CE1141)';
+  var layerA = document.getElementById('bgLayerA');
+  var layerB = document.getElementById('bgLayerB');
+  var idx = 0;
+  function setLayerImage(layer, i) {
+    layer.style.setProperty('--page-bg-image', "url('" + HOME_BG_IMAGES[i] + "')");
+    layer.style.setProperty('--page-bg-fallback', HOME_BG_FALLBACK);
+  }
+  setLayerImage(layerA, 0);
+  setLayerImage(layerB, 1);
+  var showingA = true;
+  setInterval(function () {
+    idx = (idx + 1) % HOME_BG_IMAGES.length;
+    var incoming = showingA ? layerB : layerA;
+    var outgoing = showingA ? layerA : layerB;
+    setLayerImage(incoming, idx);
+    incoming.classList.remove('dim');
+    outgoing.classList.add('dim');
+    showingA = !showingA;
+  }, 8000);
+</script>
+</body>
+</html>

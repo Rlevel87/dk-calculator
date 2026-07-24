@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLB Value Calculator</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --accent: #4fb0c6; }
+
+  /* This page has a lot of columns per table -- give it more room than the shared default. */
+  .wrap { max-width: 1800px; }
+  #hittersTable th, #hittersTable td { padding: 7px 9px; font-size: 12.5px; }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .game-chip {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    background: var(--panel-alt);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .chip-checkbox {
+    position: absolute;
+    top: 6px; left: 6px;
+    accent-color: var(--accent);
+    z-index: 2;
+  }
+  .chip-side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 12px 8px 10px;
+    background: color-mix(in srgb, var(--chip-color, var(--panel-alt)) 22%, var(--panel-alt));
+  }
+  .chip-away { border-right: 1px solid var(--rule); }
+  .chip-logo { width: 30px; height: 30px; object-fit: contain; }
+  .chip-abbr { font-size: 11px; font-weight: 700; letter-spacing: 0.03em; color: var(--ink); }
+  .chip-rain { position: absolute; bottom: 4px; right: 6px; font-size: 13px; z-index: 2; }
+  .games-actions { display: flex; gap: 10px; margin-bottom: 4px; }
+  .games-actions button { background: none; border: none; color: var(--accent); font-size: 12.5px; cursor: pointer; padding: 0; }
+
+  .row-logo { width: 22px; height: 22px; object-fit: contain; display: block; }
+  /* Both tables keep just the logo now -- the color tinting was too much visually. */
+
+  .adv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+  @media (max-width: 600px) { .adv-grid { grid-template-columns: 1fr; } }
+  .adv-sub {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    margin: 14px 0 8px;
+  }
+  .adv-sub:first-child { margin-top: 0; }
+
+  .table-controls {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .table-controls .field { margin-bottom: 0; width: 220px; }
+  .table-controls .field.pos { width: 130px; }
+  .table-wrap { overflow-x: auto; }
+  .section-title { font-size: 16px; font-weight: 700; margin: 28px 0 12px; }
+  .section-title:first-of-type { margin-top: 0; }
+  .skip-note { font-size: 12px; color: var(--ink-faint); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="page-bg" style="--page-bg-fallback:linear-gradient(160deg,#002D62,#EB6E1F);"></div>
+<div class="page-bg-scrim"></div>
+
+<div class="page-content">
+<header class="page-header" style="background: transparent; border-bottom-color: rgba(255,255,255,0.08);">
+  <a class="back-link" href="index.html">&larr; All sports</a>
+  <p class="eyebrow">Baseball</p>
+  <h1>MLB Value Calculator</h1>
+  <p>Ranks today's DraftKings-eligible hitters and starting pitchers by value: recent production per $1,000 salary, adjusted for recent form and the strength of who they've actually faced.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- Step 1: load slate -->
+  <div class="card" id="loadCard">
+    <h2>Load Today's Slate<button type="button" class="btn" style="font-size:12px; padding:4px 10px;" onclick="loadSlateList()">&#8635; Refresh list</button></h2>
+    <div class="field">
+      <label for="slateSelect">Today's Classic slates</label>
+      <select id="slateSelect" onchange="onSlateSelected()">
+        <option value="">Loading…</option>
+      </select>
+    </div>
+    <div class="status-line" id="slateListStatus" style="margin-bottom:14px;"></div>
+
+    <details style="margin-bottom:12px;">
+      <summary style="cursor:pointer; font-size:12.5px; color:var(--ink-muted);">Enter a Draft Group ID manually instead</summary>
+      <div class="field" style="margin-top:10px;">
+        <label for="draftGroupId">DraftKings Draft Group ID</label>
+        <input type="text" id="draftGroupId" placeholder="e.g. 150913">
+      </div>
+    </details>
+
+    <button type="button" class="btn primary" id="loadSlateBtn" onclick="loadSlate()">Load Slate</button>
+    <div class="status-line" id="loadStatus" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- Step 2: pick games -->
+  <div class="card hidden" id="gamesCard" style="margin-top:18px;">
+    <h2>Games in This Slate</h2>
+    <div class="games-actions">
+      <button type="button" onclick="setAllGames(true)">Select all</button>
+      <button type="button" onclick="setAllGames(false)">Select none</button>
+    </div>
+    <div class="games-grid" id="gamesGrid"></div>
+    <div class="status-line" id="scopeStatus" style="margin:10px 0;"></div>
+    <button type="button" class="btn primary" id="processBtn" onclick="processSlate()">Process Selected Games</button>
+    <div class="progress-track hidden" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="status-line" id="processStatus"></div>
+  </div>
+
+  <!-- Advanced weights -->
+  <details class="card hidden" id="advCard" style="margin-top:18px;">
+    <summary style="cursor:pointer; font-size:13px; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-muted);">Advanced &mdash; value weights</summary>
+    <div class="adv-sub">Hitters (auto-normalized to sum to 1)</div>
+    <div class="adv-grid">
+      <div class="field"><label for="hwValue">Points per $1K salary</label><input type="number" id="hwValue" step="0.05" value="0.30"></div>
+      <div class="field"><label for="hwOps">Last 7 games OPS</label><input type="number" id="hwOps" step="0.05" value="0.20"></div>
+      <div class="field"><label for="hwSos">Faced tougher pitching (recent)</label><input type="number" id="hwSos" step="0.05" value="0.15"></div>
+      <div class="field"><label for="hwMatchup">Easier pitcher today</label><input type="number" id="hwMatchup" step="0.05" value="0.15"></div>
+      <div class="field"><label for="hwPlatoon">OPS vs today's pitcher hand</label><input type="number" id="hwPlatoon" step="0.05" value="0.20"></div>
+    </div>
+    <div class="adv-sub">Pitchers (auto-normalized to sum to 1)</div>
+    <div class="adv-grid">
+      <div class="field"><label for="pwValue">Points per $1K salary</label><input type="number" id="pwValue" step="0.05" value="0.30"></div>
+      <div class="field"><label for="pwEra">Last 3 starts ERA</label><input type="number" id="pwEra" step="0.05" value="0.25"></div>
+      <div class="field"><label for="pwSos">Faced tougher offenses (recent)</label><input type="number" id="pwSos" step="0.05" value="0.20"></div>
+      <div class="field"><label for="pwMatchup">Easier offense today</label><input type="number" id="pwMatchup" step="0.05" value="0.25"></div>
+    </div>
+  </details>
+
+  <!-- Hitters table -->
+  <div id="hittersSection" class="hidden" style="scroll-margin-top: 20px;">
+    <div class="section-title" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span>Hitters &mdash; Best Value</span>
+      <a href="#pitchersSection" class="btn" style="text-decoration:none; font-size:12px; padding:5px 12px;">Jump to Pitchers &darr;</a>
+    </div>
+    <div class="table-controls">
+      <div class="field"><label for="hitterSearch">Search name</label><input type="text" id="hitterSearch" placeholder="Type a name…" oninput="renderHitters()"></div>
+      <div class="field pos"><label for="hitterPos">Position</label>
+        <select id="hitterPos" onchange="renderHitters()">
+          <option value="">All</option>
+          <option value="C">C</option>
+          <option value="1B">1B</option>
+          <option value="2B">2B</option>
+          <option value="3B">3B</option>
+          <option value="SS">SS</option>
+          <option value="OF">OF</option>
+        </select>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table class="data-table" id="hittersTable">
+        <thead>
+          <tr>
+            <th></th>
+            <th data-key="name">Name</th>
+            <th data-key="team">Team</th>
+            <th data-key="position">Pos</th>
+            <th data-key="salary" class="num">Salary</th>
+            <th data-key="ops" class="num">L7 OPS</th>
+            <th data-key="dkPtsPerGame" class="num">L7 DK Pts/G</th>
+            <th data-key="avgOppEra" class="num">Avg Opp SP ERA</th>
+            <th data-key="todayOppName">Today's SP</th>
+            <th data-key="todayOppEra" class="num">Today's SP L4 ERA</th>
+            <th data-key="platoonHand">vs Hand</th>
+            <th data-key="platoonOps" class="num">OPS vs Hand</th>
+            <th data-key="valuePer1k" class="num">Pts/$1K</th>
+            <th data-key="score" class="num">Value Score</th>
+          </tr>
+        </thead>
+        <tbody id="hittersBody"></tbody>
+      </table>
+    </div>
+    <div class="skip-note" id="hittersSkipNote"></div>
+  </div>
+
+  <!-- Pitchers table -->
+  <div id="pitchersSection" class="hidden" style="scroll-margin-top: 20px;">
+    <div class="section-title" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span>Starting Pitchers &mdash; Best Value</span>
+      <a href="#hittersSection" class="btn" style="text-decoration:none; font-size:12px; padding:5px 12px;">&uarr; Back to Hitters</a>
+    </div>
+    <div class="table-controls">
+      <div class="field"><label for="pitcherSearch">Search name</label><input type="text" id="pitcherSearch" placeholder="Type a name…" oninput="renderPitchers()"></div>
+    </div>
+    <div class="card table-wrap">
+      <table class="data-table" id="pitchersTable">
+        <thead>
+          <tr>
+            <th></th>
+            <th data-key="name">Name</th>
+            <th data-key="team">Team</th>
+            <th data-key="salary" class="num">Salary</th>
+            <th data-key="era" class="num">L3 ERA</th>
+            <th data-key="dkPtsPerGame" class="num">L3 DK Pts/G</th>
+            <th data-key="avgOppOps" class="num">Avg Opp Team OPS</th>
+            <th data-key="todayOppTeam">Today's Opp</th>
+            <th data-key="todayOppOps" class="num">Today's Opp L7 OPS</th>
+            <th data-key="valuePer1k" class="num">Pts/$1K</th>
+            <th data-key="score" class="num">Value Score</th>
+          </tr>
+        </thead>
+        <tbody id="pitchersBody"></tbody>
+      </table>
+    </div>
+    <div class="skip-note" id="pitchersSkipNote"></div>
+  </div>
+
+  <details class="howitworks">
+    <summary>How this works</summary>
+    <div class="steps">
+      <p><strong>1. Salaries.</strong> Pulled live from DraftKings' draftables feed for the Draft Group ID you enter &mdash; salary, position, and team for everyone in that slate.</p>
+      <p><strong>2. Recent performance.</strong> Hitters: aggregated across their actual last 7 games played (not 7 calendar days &mdash; off-days don't shrink the sample). Pitchers: their last 3 starts specifically (relief appearances excluded). Raw counting stats are summed before deriving OPS/ERA, the same approach as the Kalshi tool, to avoid distortion from small per-game samples.</p>
+      <p><strong>3. DraftKings points, computed from real box scores</strong> using DK's official MLB Classic scoring: hitters get 3/5/8/10 pts for 1B/2B/3B/HR, 2 pts each for RBI/R/BB/HBP, 5 pts/SB. Pitchers get 2.25 pts/inning, 2 pts/K, 4 pts/win, &minus;2 pts/earned run, &minus;0.6 pts each for hits/walks/HBP allowed, +2.5 for a complete game, +2.5 more for a shutout, +5 for a no-hitter.</p>
+      <p><strong>4. Strength of competition faced (retrospective).</strong> For hitters, the season ERA of the actual opposing starting pitcher in each of their last 7 games, averaged. For pitchers, the season OPS of each opponent faced in their last 3 starts, averaged. This rewards producing against tougher competition and discounts (not penalizes) production against weaker competition, since that's less likely to repeat &mdash; it's a skill/sustainability signal about the past, not about today.</p>
+      <p><strong>5. Today's matchup (forward-looking).</strong> For hitters, the last-4-starts ERA of the specific pitcher they're actually facing today. For pitchers, the last-7-games OPS of the specific team they're actually facing today. This uses the same kind of stat as #4 but means the opposite thing and is signed the opposite way: a hitter facing a <em>cold</em> pitcher today (higher recent ERA) gets a boost, and a pitcher facing a <em>cold</em> offense today (lower recent OPS) gets a boost &mdash; today's matchup difficulty, not a skill signal. Requires DraftKings/MLB to have named today's probable starters; shows as &mdash; until they're announced.</p>
+      <p><strong>6. Platoon splits.</strong> Once today's opposing starter is known, the batter's own OPS specifically against that pitcher's throwing hand (left or right) is pulled in &mdash; this season's split if there's at least 15 at-bats against that handedness, otherwise a career-long split (using this season alone gets unreliable in a small sample, especially early in the year). This is standard platoon analysis: some hitters are meaningfully better or worse against same-handed vs. opposite-handed pitching.</p>
+      <p><strong>7. Value Score.</strong> Unlike the Kalshi tool, there's no fixed league baseline here &mdash; each metric (points per $1K salary, OPS/ERA, strength of competition, today's matchup) is standardized (z-scored) against today's own loaded player pool, then combined with your weights above. That's more statistically sound than a hardcoded baseline when you already have hundreds of players to compare against in the same slate.</p>
+    </div>
+    <div class="disclaimer">
+"SP" on DraftKings includes every rotation-capable arm on a roster, not just today's confirmed starter &mdash; the pitchers table filters to only whoever MLB has actually named as that team's probable starter today, so most of the "SP"-tagged pool you loaded is expected to disappear. If a team's starter hasn't been announced yet, that team just won't appear at all rather than guessing &mdash; try again closer to game time. Name-matching between DraftKings and MLB's stats isn't perfect (nicknames, suffixes); unmatched players are skipped and counted below each table. This is a decision-support heuristic, not a guaranteed edge &mdash; salaries and probable starters can change right up to lock.
+    </div>
+  </details>
+
+</div>
+</div>
+
+<script src="mlb.js"></script>
+</body>
+</html>
